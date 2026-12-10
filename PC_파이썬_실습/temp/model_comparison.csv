@@ -1,0 +1,5 @@
+﻿model,features,train_count,test_count,correct,accuracy,balanced_accuracy
+decision_tree,basic12,21,9,6,0.6667,0.6667
+random_forest,basic12,21,9,7,0.7778,0.7778
+decision_tree,extended15,21,9,9,1.0,1.0
+random_forest,extended15,21,9,7,0.7778,0.7778

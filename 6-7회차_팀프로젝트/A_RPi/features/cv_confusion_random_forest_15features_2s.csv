@@ -1,0 +1,5 @@
+﻿actual,stationary,normal_vibration,linear,circular
+stationary,60,0,0,0
+normal_vibration,1,58,1,0
+linear,0,0,60,0
+circular,0,0,3,57

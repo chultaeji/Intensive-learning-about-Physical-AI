@@ -1,0 +1,4 @@
+﻿actual,stationary,linear,circular
+stationary,30,0,0
+linear,0,29,1
+circular,0,0,30

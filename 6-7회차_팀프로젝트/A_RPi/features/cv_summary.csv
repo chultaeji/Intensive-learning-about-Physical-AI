@@ -1,0 +1,5 @@
+﻿model,window_s,features,folds,samples,correct,oof_accuracy,mean_fold_accuracy,std_fold_accuracy,min_fold_accuracy,max_fold_accuracy,mean_balanced_accuracy,recall_stationary,recall_normal_vibration,recall_linear,recall_circular
+decision_tree_15features_4s,4,15,5,120,117,0.975,0.975,0.020412,0.958333,1.0,0.975,1.0,0.966667,0.933333,1.0
+random_forest_15features_4s,4,15,5,120,119,0.991667,0.991667,0.016667,0.958333,1.0,0.991667,1.0,1.0,0.966667,1.0
+decision_tree_15features_2s,2,15,5,240,232,0.966667,0.966667,0.016667,0.9375,0.979167,0.966667,1.0,0.95,0.95,0.966667
+random_forest_15features_2s,2,15,5,240,235,0.979167,0.979167,0.018634,0.958333,1.0,0.979167,1.0,0.966667,1.0,0.95

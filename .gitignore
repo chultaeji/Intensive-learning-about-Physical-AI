@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.vscode/
+*.exe
+*.img.xz
+.env

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="engineering-whiteprint">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A/B/C 멀티 보드 Physical AI 통합 모니터링</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/themes/engineering-whiteprint.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+<style>
+:root{
+  --font-sans:'Inter','Noto Sans KR','Malgun Gothic',sans-serif;
+  --font-display:var(--font-sans);
+  --mqtt:var(--accent-2); --http:var(--accent-3);
+}
+body{word-break:keep-all}
+/* 슬라이드 공통 */
+.slide{justify-content:flex-start;padding:76px 100px 84px}
+.h2{font-size:56px;line-height:1.22;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lead{font-size:30px;line-height:1.5;color:var(--text-2);margin:16px 0 0}
+.body{flex:1;min-height:0;margin-top:40px}
+.note{font-size:22px;line-height:1.5;color:var(--text-2);margin:0}
+.deck-footer{font-size:18px}
+.split{display:grid;gap:64px;align-items:center}
+.pts{display:flex;flex-direction:column;gap:30px}
+.pt h3{font-size:32px;line-height:1.3;font-weight:700;margin:0 0 8px}
+.pt p{font-size:26px;line-height:1.55;color:var(--text-2);margin:0}
+.shot{margin:0;background:#0f1728;border:1px solid var(--border-strong)}
+.shot img,.shot video{width:100%;height:100%;object-fit:contain;display:block}
+.cap{font-size:24px;color:var(--text-2);margin:14px 0 0}
+svg text{font-family:var(--font-sans)}
+.shot img.print-only{display:none}
+
+/* 1 표지 */
+.cover{padding:0}
+.cover .wrap{display:grid;grid-template-columns:1fr 820px;height:100%}
+.cover .txt{padding:0 70px 0 100px;display:flex;flex-direction:column;justify-content:center}
+.cover h1{font-size:82px;line-height:1.16;font-weight:800;letter-spacing:-.03em;margin:0}
+.cover .who{margin-top:84px;font-size:32px;line-height:1.75}
+.cover .who span{color:var(--text-2);display:inline-block;width:210px}
+.cover .who b{font-weight:700}
+.cover .pic{height:100%;object-fit:cover;width:820px;object-position:38% 50%}
+
+/* 2 문제 */
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.case{border:1px solid var(--border-strong);padding:40px 48px 44px;display:flex;flex-direction:column}
+.case svg{width:100%;flex:1;min-height:0;margin-bottom:34px}
+.case h3{font-size:42px;font-weight:700;margin:0 0 8px}
+.case p{font-size:30px;line-height:1.5;color:var(--text-2);margin:0}
+.case.hot{border:4px solid var(--accent-3)}
+
+/* 4 통신 비교 */
+.two-way{width:100%;border-collapse:collapse}
+.two-way th,.two-way td{border-bottom:1px solid var(--border);padding:40px 30px;font-size:32px;line-height:1.45;text-align:left;vertical-align:top}
+.two-way thead th{padding-top:0;font-size:44px;font-weight:700;border-bottom:3px solid var(--border-strong)}
+.two-way tbody th{font-weight:500;color:var(--text-2);width:270px}
+.key{display:inline-block;width:46px;height:8px;vertical-align:middle;margin-right:18px}
+
+/* 6 파형 */
+.waves{display:grid;grid-template-columns:1fr 1fr;gap:34px 56px}
+.wave h3{font-size:30px;font-weight:700;margin:0;display:flex;justify-content:space-between;align-items:baseline}
+.wave h3 small{font-size:24px;font-weight:700}
+.wave svg{width:100%;height:232px;margin-top:6px;overflow:visible}
+.ok{color:var(--good)} .no{color:var(--accent-3)}
+
+/* 7 모델 */
+.pick{width:100%;border-collapse:collapse}
+.pick th,.pick td{padding:20px 14px;border-bottom:1px solid var(--border);font-size:28px;text-align:left}
+.pick thead th{font-size:24px;color:var(--text-2);font-weight:500}
+.pick .on td{font-weight:700;border-bottom:3px solid var(--accent-2)}
+.pick .big{font-size:52px;font-weight:700;letter-spacing:-.02em}
+.cm{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+.cm th{font-size:24px;font-weight:500;color:var(--text-2);padding:8px;text-align:center}
+.cm tbody th{text-align:right;padding-right:16px}
+.cm td{height:104px;text-align:center;font-size:36px;font-weight:700;background:var(--surface-2);color:var(--text-3)}
+.cm td.hit{background:var(--accent);color:var(--accent-ink)}
+.cm td.miss{background:#fbe3de;color:var(--text-1);outline:3px solid var(--accent-3);outline-offset:-3px}
+
+/* 8 단계 */
+.steps{list-style:none;margin:0;padding:0}
+.steps li{padding:24px 0;border-bottom:1px solid var(--border)}
+.steps li:first-child{padding-top:0}.steps li:last-child{border:0}
+.steps b{display:block;font-size:32px;margin-bottom:6px}
+.steps span{font-size:26px;line-height:1.5;color:var(--text-2)}
+
+/* 9 사각지대 */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:64px}
+.plan svg{width:100%;height:auto;border:1px solid var(--border-strong);background:var(--bg-soft)}
+.plan h3{font-size:34px;font-weight:700;margin:20px 0 4px}
+.plan p{font-size:26px;color:var(--text-2);margin:0;line-height:1.5}
+
+/* 11 영상 */
+.film{padding:40px 60px 70px}
+.film .h2{font-size:44px}
+.film .shot{flex:1;min-height:0;margin-top:22px;background:none;border:0}
+video{cursor:pointer}
+
+/* 12 핵심 장면 */
+.duel{display:grid;grid-template-columns:800px 737px;gap:70px}
+.duel .shot{height:600px;border:0}
+.duel .verdict{display:flex;align-items:baseline;gap:24px;margin-top:18px}
+.duel .verdict b{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.duel .verdict span{font-size:29px;color:var(--text-2)}
+
+/* 13 문제 */
+.finds{display:grid;grid-template-columns:775px 651px;gap:90px}
+.finds .shot{height:530px;border:0;position:relative}
+.finds .mark{position:absolute;border:5px solid var(--accent-3)}
+.finds h3{font-size:32px;font-weight:700;margin:22px 0 8px}
+.finds p{font-size:25px;line-height:1.5;color:var(--text-2);margin:0}
+.strip{margin-top:26px;border-top:1px solid var(--border-strong);padding-top:22px;font-size:26px;line-height:1.5;color:var(--text-2)}
+.strip b{color:var(--text-1)}
+
+/* 14 정책 */
+.policy{width:100%;border-collapse:collapse}
+.policy th,.policy td{padding:42px 28px;border-bottom:1px solid var(--border);text-align:left;font-size:34px;line-height:1.4}
+.policy thead th{padding-top:10px;padding-bottom:20px;font-size:27px;color:var(--text-2);font-weight:500;border-bottom:3px solid var(--border-strong)}
+.policy td:first-child,.policy td:last-child{font-weight:700}
+.policy .danger td{background:#fbe3de}
+.stamp{display:inline-block;border:3px solid var(--accent-3);color:var(--accent-3);font-size:26px;font-weight:700;padding:6px 18px;margin-left:24px;vertical-align:middle;letter-spacing:0}
+
+/* 15 */
+.learn{display:grid;grid-template-columns:1.2fr 1fr;gap:90px}
+.learn .pts{gap:52px}.learn .pt h3{font-size:37px}.learn .pt p{font-size:30px}
+.learn h3.sec{font-size:30px;color:var(--text-2);font-weight:500;margin:20px 0 40px;padding-bottom:16px;border-bottom:3px solid var(--border-strong)}
+
+/* 16 과정 */
+.path{width:100%;border-collapse:collapse}
+.path td{padding:31px 20px;border-bottom:1px solid var(--border);font-size:32px;line-height:1.4;vertical-align:middle}
+.path td:first-child{font-weight:700;width:170px;white-space:nowrap}
+.path td:nth-child(2){font-weight:700;width:360px}
+.path td:nth-child(3){color:var(--text-2)}
+.path tr.last td{background:var(--surface-2);color:var(--text-1)}
+
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{background:#fff!important}
+  .slide{width:1920px!important;height:1080px!important;max-height:1080px!important}
+  .slide *{animation:none!important;opacity:1!important}
+  .slide .deck-footer{display:flex!important}
+  video{display:none!important}.shot img.print-only{display:block!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<section class="slide cover" data-title="표지">
+  <div class="wrap">
+    <div class="txt">
+      <h1>A/B/C 멀티 보드<br>Physical AI<br>통합 모니터링</h1>
+      <div class="who"><div><span>컴퓨터공학과</span><b>김나연 · 이영호</b></div><div><span>기계공학과</span><b>김우연</b></div></div>
+    </div>
+    <img class="pic" src="img/hardware.jpg" alt="센서를 연결한 Raspberry Pi 보드">
+  </div>
+  <div class="deck-footer" style="visibility:hidden"><span></span><span class="slide-number" data-current="1" data-total="16"></span></div>
+  <div class="notes">안녕하세요. 저희는 Raspberry Pi 세 대로 설비 상태와 주변 사람을 함께 살피는 모니터링 시스템을 만들었습니다. 오른쪽 사진이 실제로 쓴 센서 보드입니다.</div>
+</section>
+
+<section class="slide" data-title="문제">
+  <h2 class="h2">설비가 이상할 때, 옆에 사람이 있는지 어떻게 알까?</h2>
+  <p class="lead">똑같은 이상 진동이라도 옆에 사람이 있으면 훨씬 급한 상황입니다.</p>
+  <div class="body cases">
+    <div class="case">
+      <svg viewBox="110 50 520 240" role="img" aria-label="진동하는 설비 주변에 사람이 없는 그림"><g fill="none" stroke="var(--border-strong)" stroke-width="5"><rect x="250" y="110" width="200" height="160"/><path d="M285 110V70h130v40M250 270h200"/><path d="M215 130q-22 25 0 50t0 50M485 130q22 25 0 50t0 50" stroke="var(--accent-3)"/></g><path d="M60 271h580" stroke="var(--border-strong)" stroke-width="3"/></svg>
+      <h3>주변에 사람이 없다</h3><p>담당자에게 알리고 설비를 점검하면 됩니다.</p>
+    </div>
+    <div class="case hot">
+      <svg viewBox="110 50 520 240" role="img" aria-label="진동하는 설비 바로 옆에 사람이 서 있는 그림"><g fill="none" stroke="var(--border-strong)" stroke-width="5"><rect x="250" y="110" width="200" height="160"/><path d="M285 110V70h130v40M250 270h200"/><path d="M215 130q-22 25 0 50t0 50M485 130q22 25 0 50t0 50" stroke="var(--accent-3)"/></g><g fill="var(--accent)"><circle cx="560" cy="112" r="27"/><path d="M525 270v-85q0-35 35-35t35 35v85z"/></g><path d="M60 271h580" stroke="var(--border-strong)" stroke-width="3"/></svg>
+      <h3>바로 옆에 사람이 있다</h3><p>사람부터 피하게 해야 합니다.</p>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="2" data-total="16"></span></div>
+  <div class="notes">설비가 평소와 다르게 흔들린다고 해 보겠습니다. 주변에 아무도 없으면 점검하면 되지만, 누가 옆에 서 있으면 그 사람부터 피하게 해야 합니다. 그래서 저희는 설비 상태와 사람 유무를 같이 봐야 한다고 생각했습니다.</div>
+</section>
+
+<section class="slide" data-title="전체 구조">
+  <h2 class="h2">보드 세 대가 감지하고, PC 한 대가 모읍니다</h2>
+  <div class="body"><svg viewBox="0 0 1720 800" style="width:100%;height:100%" role="img" aria-label="A 보드는 MQTT 브로커로, B와 C 보드는 MQTT 브로커와 PC로 데이터를 보내는 구조도">
+    <defs>
+      <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mqtt)"/></marker>
+      <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--http)"/></marker>
+    </defs>
+    <g fill="#fff" stroke="var(--border-strong)" stroke-width="2">
+      <rect x="1" y="250" width="330" height="260"/><rect x="470" y="30" width="200" height="680"/>
+      <rect x="830" y="200" width="370" height="220"/><rect x="830" y="490" width="370" height="220"/><rect x="1390" y="30" width="328" height="680"/>
+    </g>
+    <g fill="var(--text-1)" font-weight="700" font-size="36">
+      <text x="32" y="306">A 보드</text><text x="861" y="256">B 보드</text><text x="861" y="546">C 보드</text>
+      <text x="570" y="360" text-anchor="middle">MQTT</text><text x="570" y="404" text-anchor="middle">브로커</text><text x="1421" y="86">관제 PC</text>
+    </g>
+    <g fill="var(--text-2)" font-size="27">
+      <text x="32" y="356">진동으로</text><text x="32" y="394">설비 상태를 분류</text><text x="32" y="450">온도와 습도 측정</text>
+      <text x="861" y="306">정면 카메라</text><text x="861" y="346">사람을 찾아 인원수 계산</text>
+      <text x="861" y="596">측면 카메라</text><text x="861" y="636">B가 못 보는 곳을 보완</text>
+      <text x="1421" y="146">설비 상태</text><text x="1421" y="190">카메라별 인원수</text><text x="1421" y="310">B 검출 영상</text><text x="1421" y="600">C 검출 영상</text>
+    </g>
+    <g fill="none" stroke="var(--mqtt)" stroke-width="6" marker-end="url(#mb)">
+      <path d="M332 380H464"/><path d="M829 310H677"/><path d="M829 600H677"/><path d="M671 110H1383"/>
+    </g>
+    <g fill="none" stroke="var(--http)" stroke-width="6" marker-end="url(#mr)"><path d="M1201 310H1383"/><path d="M1201 600H1383"/></g>
+    <g font-size="27" fill="var(--text-2)"><text x="1020" y="90" text-anchor="middle">세 보드의 최신 값</text></g>
+    <g font-size="27" fill="var(--text-1)"><path d="M470 766h60" stroke="var(--mqtt)" stroke-width="6"/><text x="548" y="775">MQTT: 상태와 숫자</text><path d="M830 766h60" stroke="var(--http)" stroke-width="6"/><text x="908" y="775">HTTP: 카메라 영상</text></g>
+  </svg></div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="3" data-total="16"></span></div>
+  <div class="notes">A 보드는 진동 센서로 설비 상태를 판단합니다. B 보드와 C 보드는 카메라로 사람을 찾습니다. 세 보드가 보낸 값은 MQTT 브로커를 거쳐 PC로 모이고, 카메라 영상은 PC가 각 보드에서 직접 가져옵니다.</div>
+</section>
+
+<section class="slide" data-title="통신 방식">
+  <h2 class="h2">숫자는 MQTT로, 영상은 HTTP로 나눠 보냈습니다</h2>
+  <p class="lead">한쪽 통신에 문제가 생겨도 다른 쪽은 계속 받을 수 있습니다.</p>
+  <div class="body"><table class="two-way">
+    <thead><tr><th></th><th><i class="key" style="background:var(--mqtt)"></i>MQTT</th><th><i class="key" style="background:var(--http)"></i>HTTP</th></tr></thead>
+    <tbody>
+      <tr><th>보내는 것</th><td>설비 상태, 온습도, 검출 인원수</td><td>사람 위치를 표시한 카메라 화면</td></tr>
+      <tr><th>전달 방법</th><td>보드가 브로커에 올리면 PC가 받아 본다</td><td>PC가 보드에 최신 화면을 요청한다</td></tr>
+      <tr><th>주기</th><td>약 1초에 한 번</td><td>약 0.3초에 한 번</td></tr>
+      <tr><th>고른 이유</th><td>짧은 값을 여러 보드에서 모으기 쉽다</td><td>용량이 큰 화면을 브로커에 싣지 않아도 된다</td></tr>
+    </tbody></table></div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="4" data-total="16"></span></div>
+  <div class="notes">인원수 같은 값은 몇 글자면 되지만 영상은 훨씬 큽니다. 그래서 길을 나눴습니다. 값은 1초에 한 번 MQTT로 보내고, 영상은 PC가 0.3초 간격으로 가져옵니다. 이 주기 차이는 뒤에서 다시 말씀드리겠습니다.</div>
+</section>
+
+<section class="slide" data-title="A 보드">
+  <h2 class="h2">A 보드는 진동으로 설비 상태를 읽습니다</h2>
+  <div class="body split" style="grid-template-columns:1120px 1fr">
+    <figure class="shot" style="height:630px"><video src="media/sensor.mp4" poster="img/hardware.jpg" muted loop playsinline data-autoplay></video><img class="print-only" src="img/hardware.jpg" alt="센서를 손으로 흔드는 장면"></figure>
+    <div class="pts">
+      <div class="pt"><h3>움직임은 MPU6050</h3><p>가속도와 각속도 여섯 값을 1초에 50번 읽습니다.</p></div>
+      <div class="pt"><h3>온습도는 HTU21D</h3><p>경보에는 쓰지 않고 현장 환경을 보는 참고 값으로 뒀습니다.</p></div>
+      <div class="pt"><h3>설비 대신 손으로 흔들어 시험</h3><p>실제 설비가 없어 센서를 움직여 이상 진동을 흉내 냈습니다.</p></div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="5" data-total="16"></span></div>
+  <div class="notes">영상에서 손으로 흔드는 파란 부품이 MPU6050입니다. 실제 공장 설비를 쓸 수 없어서 센서를 직접 움직여 이상 진동을 흉내 냈습니다.</div>
+</section>
+
+<section class="slide" data-title="네 가지 움직임">
+  <h2 class="h2">움직임마다 파형이 다릅니다</h2>
+  <p class="lead">네 가지를 구분한 뒤, 직선 왕복과 원 운동을 이상 상태로 봤습니다.</p>
+  <div class="body waves">
+    <div class="wave"><h3>정지 <small class="ok">정상</small></h3><svg viewBox="-70 0 870 262" role="img" aria-label="stationary 가속도 파형"><g stroke="var(--border)" stroke-width="1"><path d="M0 1H800M0 115H800M0 229H800"/></g><g font-size="20" fill="var(--text-2)"><text x="-12" y="16" text-anchor="end">0.5g</text><text x="-12" y="122" text-anchor="end">0</text><text x="-12" y="229" text-anchor="end">-0.5g</text><text x="0" y="254">0초</text><text x="400" y="254" text-anchor="middle">2초</text><text x="800" y="254" text-anchor="end">4초</text></g><path d="M0.0 112.4L4.0 112.3L8.0 112.4L12.0 112.7L16.0 112.0L20.0 112.7L24.0 113.0L28.0 112.9L32.0 113.1L36.0 112.7L40.0 112.6L44.0 112.4L48.0 112.9L52.0 112.1L56.0 112.9L60.0 112.7L64.0 113.1L68.0 113.0L72.0 112.6L76.0 113.0L80.0 113.4L84.0 113.0L88.0 114.1L92.0 113.0L96.0 113.3L100.0 113.4L104.0 113.3L108.0 114.0L112.0 114.0L116.0 113.5L120.0 113.3L124.0 113.9L128.0 113.3L132.0 113.0L136.0 114.2L140.0 114.1L144.0 113.4L148.0 113.3L152.0 113.2L156.0 113.9L160.0 113.5L164.0 114.2L168.0 114.0L172.0 113.9L176.0 114.4L180.0 113.5L184.0 114.1L188.0 114.1L192.0 113.9L196.0 114.0L200.0 113.8L204.0 113.9L208.0 114.0L212.0 114.2L216.0 113.6L220.0 113.6L224.0 114.3L228.0 113.8L232.0 114.5L236.0 114.2L240.0 113.6L244.0 113.9L248.0 114.1L252.0 114.6L256.0 114.3L260.0 114.7L264.0 114.6L268.0 114.4L272.0 114.7L276.0 114.5L280.0 114.8L284.0 114.1L288.0 113.6L292.0 114.5L296.0 115.3L300.0 114.6L304.0 114.7L308.0 114.2L312.0 115.1L316.0 115.0L320.0 114.3L324.0 114.2L328.0 115.8L332.0 114.2L336.0 114.4L340.0 114.4L344.0 114.5L348.0 114.9L352.0 114.9L356.0 114.6L360.0 114.8L364.0 114.6L368.0 114.7L372.0 114.6L376.0 114.8L380.0 115.7L384.0 114.9L388.0 114.7L392.0 114.8L396.0 115.5L400.0 115.1L404.0 115.1L408.0 115.1L412.0 115.0L416.0 115.4L420.0 114.8L424.0 115.2L428.0 114.9L432.0 115.3L436.0 115.4L440.0 115.6L444.0 115.3L448.0 115.2L452.0 115.5L456.0 115.5L460.0 115.5L464.0 115.2L468.0 115.4L472.0 114.9L476.0 115.7L480.0 115.6L484.0 115.0L488.0 115.4L492.0 115.6L496.0 115.3L500.0 115.4L504.0 115.3L508.0 115.6L512.0 115.8L516.0 115.6L520.0 115.8L524.0 115.8L528.0 116.0L532.0 115.5L536.0 115.7L540.0 116.0L544.0 115.9L548.0 116.0L552.0 115.5L556.0 116.0L560.0 115.9L564.0 116.3L568.0 116.2L572.0 115.9L576.0 116.0L580.0 115.9L584.0 116.7L588.0 115.7L592.0 116.3L596.0 116.5L600.0 116.3L604.0 116.4L608.0 115.6L612.0 116.7L616.0 116.3L620.0 116.1L624.0 116.2L628.0 116.5L632.0 116.5L636.0 115.4L640.0 116.4L644.0 116.5L648.0 116.2L652.0 116.5L656.0 116.6L660.0 116.1L664.0 116.3L668.0 116.2L672.0 116.6L676.0 117.0L680.0 116.4L684.0 116.3L688.0 116.6L692.0 116.4L696.0 116.7L700.0 116.6L704.0 116.6L708.0 117.2L712.0 117.0L716.0 117.5L720.0 116.5L724.0 116.9L728.0 116.5L732.0 116.5L736.0 117.3L740.0 116.6L744.0 117.4L748.0 116.9L752.0 116.7L756.0 116.9L760.0 116.5L764.0 117.3L768.0 116.8L772.0 117.7L776.0 116.4L780.0 117.0L784.0 116.9L788.0 117.5L792.0 117.2L796.0 117.1" fill="none" stroke="var(--accent-2)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div class="wave"><h3>정상 가동(미세 진동) <small class="ok">정상</small></h3><svg viewBox="-70 0 870 262" role="img" aria-label="normal_vibration 가속도 파형"><g stroke="var(--border)" stroke-width="1"><path d="M0 1H800M0 115H800M0 229H800"/></g><g font-size="20" fill="var(--text-2)"><text x="-12" y="16" text-anchor="end">0.5g</text><text x="-12" y="122" text-anchor="end">0</text><text x="-12" y="229" text-anchor="end">-0.5g</text><text x="0" y="254">0초</text><text x="400" y="254" text-anchor="middle">2초</text><text x="800" y="254" text-anchor="end">4초</text></g><path d="M0.0 114.8L4.0 114.1L8.0 113.6L12.0 112.1L16.0 113.0L20.0 114.1L24.0 112.2L28.0 119.1L32.0 118.2L36.0 103.4L40.0 109.8L44.0 110.1L48.0 109.7L52.0 108.8L56.0 109.5L60.0 124.4L64.0 123.0L68.0 115.9L72.0 114.9L76.0 122.9L80.0 114.3L84.0 115.0L88.0 103.0L92.0 112.9L96.0 113.4L100.0 111.2L104.0 113.4L108.0 114.3L112.0 106.0L116.0 111.1L120.0 113.2L124.0 120.2L128.0 117.6L132.0 114.8L136.0 124.4L140.0 117.5L144.0 111.6L148.0 101.0L152.0 112.2L156.0 108.4L160.0 114.4L164.0 110.7L168.0 117.9L172.0 119.0L176.0 115.8L180.0 117.4L184.0 115.9L188.0 117.3L192.0 114.2L196.0 111.7L200.0 113.5L204.0 113.8L208.0 113.8L212.0 113.9L216.0 110.5L220.0 118.8L224.0 110.4L228.0 117.4L232.0 115.4L236.0 123.3L240.0 121.4L244.0 128.7L248.0 113.3L252.0 112.8L256.0 110.2L260.0 110.4L264.0 112.6L268.0 114.0L272.0 113.9L276.0 111.9L280.0 106.0L284.0 116.7L288.0 113.7L292.0 121.3L296.0 121.1L300.0 124.0L304.0 121.8L308.0 111.3L312.0 113.5L316.0 110.2L320.0 110.8L324.0 112.9L328.0 117.6L332.0 113.6L336.0 112.0L340.0 113.5L344.0 115.8L348.0 118.2L352.0 117.6L356.0 120.5L360.0 115.3L364.0 118.0L368.0 107.2L372.0 113.6L376.0 112.1L380.0 112.7L384.0 117.4L388.0 114.4L392.0 111.3L396.0 113.6L400.0 120.3L404.0 118.0L408.0 116.3L412.0 120.5L416.0 123.5L420.0 110.3L424.0 113.1L428.0 111.8L432.0 108.2L436.0 109.6L440.0 116.1L444.0 119.1L448.0 114.4L452.0 119.5L456.0 117.3L460.0 116.8L464.0 116.3L468.0 117.6L472.0 119.7L476.0 114.1L480.0 113.5L484.0 112.2L488.0 113.0L492.0 111.9L496.0 120.2L500.0 121.1L504.0 116.0L508.0 115.3L512.0 118.6L516.0 116.3L520.0 129.0L524.0 116.0L528.0 111.1L532.0 113.6L536.0 114.8L540.0 112.0L544.0 113.4L548.0 115.7L552.0 101.4L556.0 122.6L560.0 120.2L564.0 119.0L568.0 119.9L572.0 124.7L576.0 120.4L580.0 118.9L584.0 110.8L588.0 108.7L592.0 112.9L596.0 111.5L600.0 114.0L604.0 113.8L608.0 112.7L612.0 107.8L616.0 116.6L620.0 119.9L624.0 118.2L628.0 116.1L632.0 121.0L636.0 118.2L640.0 114.3L644.0 112.4L648.0 113.3L652.0 108.3L656.0 115.6L660.0 118.9L664.0 117.7L668.0 114.6L672.0 118.4L676.0 118.5L680.0 120.7L684.0 117.7L688.0 107.7L692.0 110.5L696.0 115.5L700.0 102.3L704.0 110.0L708.0 116.8L712.0 123.0L716.0 117.5L720.0 150.7L724.0 115.8L728.0 100.9L732.0 103.0L736.0 108.2L740.0 111.1L744.0 116.2L748.0 115.4L752.0 113.2L756.0 113.5L760.0 123.3L764.0 120.1L768.0 121.3L772.0 113.8L776.0 112.6L780.0 114.4L784.0 115.5L788.0 113.7L792.0 112.8L796.0 114.3" fill="none" stroke="var(--accent-2)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div class="wave"><h3>직선 왕복 <small class="no">이상</small></h3><svg viewBox="-70 0 870 262" role="img" aria-label="linear 가속도 파형"><g stroke="var(--border)" stroke-width="1"><path d="M0 1H800M0 115H800M0 229H800"/></g><g font-size="20" fill="var(--text-2)"><text x="-12" y="16" text-anchor="end">0.5g</text><text x="-12" y="122" text-anchor="end">0</text><text x="-12" y="229" text-anchor="end">-0.5g</text><text x="0" y="254">0초</text><text x="400" y="254" text-anchor="middle">2초</text><text x="800" y="254" text-anchor="end">4초</text></g><path d="M0.0 88.5L4.0 123.6L8.0 118.5L12.0 89.5L16.0 118.1L20.0 114.3L24.0 120.2L28.0 131.5L32.0 118.6L36.0 114.7L40.0 106.3L44.0 111.2L48.0 119.2L52.0 115.8L56.0 123.7L60.0 124.8L64.0 118.7L68.0 117.1L72.0 117.5L76.0 118.6L80.0 118.1L84.0 116.1L88.0 111.9L92.0 89.2L96.0 52.4L100.0 64.8L104.0 121.0L108.0 147.6L112.0 176.2L116.0 128.6L120.0 188.8L124.0 152.8L128.0 128.8L132.0 114.5L136.0 85.4L140.0 39.4L144.0 87.5L148.0 84.2L152.0 56.0L156.0 71.5L160.0 107.3L164.0 136.5L168.0 172.9L172.0 165.4L176.0 143.1L180.0 203.0L184.0 127.1L188.0 115.0L192.0 90.1L196.0 51.0L200.0 82.5L204.0 87.6L208.0 15.7L212.0 84.3L216.0 101.9L220.0 115.4L224.0 141.8L228.0 158.5L232.0 127.7L236.0 178.2L240.0 128.4L244.0 111.2L248.0 86.2L252.0 82.3L256.0 87.8L260.0 100.9L264.0 20.6L268.0 71.9L272.0 107.5L276.0 142.8L280.0 147.5L284.0 165.4L288.0 148.1L292.0 135.5L296.0 180.4L300.0 92.2L304.0 134.0L308.0 97.0L312.0 83.0L316.0 80.6L320.0 107.2L324.0 92.4L328.0 55.3L332.0 102.4L336.0 108.5L340.0 135.3L344.0 140.4L348.0 131.6L352.0 147.2L356.0 150.6L360.0 130.5L364.0 168.9L368.0 170.1L372.0 125.4L376.0 106.0L380.0 99.5L384.0 96.1L388.0 92.3L392.0 95.4L396.0 103.5L400.0 84.8L404.0 66.8L408.0 88.5L412.0 101.9L416.0 121.3L420.0 136.2L424.0 144.5L428.0 151.3L432.0 134.9L436.0 167.3L440.0 128.9L444.0 102.1L448.0 96.9L452.0 93.1L456.0 83.6L460.0 90.7L464.0 103.0L468.0 97.5L472.0 58.6L476.0 102.9L480.0 109.6L484.0 123.6L488.0 162.2L492.0 150.4L496.0 125.5L500.0 156.9L504.0 152.7L508.0 120.6L512.0 100.0L516.0 81.7L520.0 106.2L524.0 102.4L528.0 88.8L532.0 94.7L536.0 117.3L540.0 134.2L544.0 135.6L548.0 142.9L552.0 125.5L556.0 167.5L560.0 113.3L564.0 121.5L568.0 117.2L572.0 68.3L576.0 68.6L580.0 104.4L584.0 87.2L588.0 93.9L592.0 118.0L596.0 106.4L600.0 155.6L604.0 159.0L608.0 124.2L612.0 127.9L616.0 146.3L620.0 131.8L624.0 120.2L628.0 84.9L632.0 59.1L636.0 101.7L640.0 103.6L644.0 94.2L648.0 97.1L652.0 126.2L656.0 132.2L660.0 154.7L664.0 144.2L668.0 142.5L672.0 146.9L676.0 146.3L680.0 95.2L684.0 103.2L688.0 85.0L692.0 62.6L696.0 105.5L700.0 99.0L704.0 52.7L708.0 103.1L712.0 103.2L716.0 135.4L720.0 141.0L724.0 145.7L728.0 127.2L732.0 149.5L736.0 153.2L740.0 131.7L744.0 97.1L748.0 86.7L752.0 86.0L756.0 108.6L760.0 106.2L764.0 77.2L768.0 96.3L772.0 138.5L776.0 134.2L780.0 161.6L784.0 133.0L788.0 132.5L792.0 171.2L796.0 115.5" fill="none" stroke="var(--accent-3)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div class="wave"><h3>원 운동 <small class="no">이상</small></h3><svg viewBox="-70 0 870 262" role="img" aria-label="circular 가속도 파형"><g stroke="var(--border)" stroke-width="1"><path d="M0 1H800M0 115H800M0 229H800"/></g><g font-size="20" fill="var(--text-2)"><text x="-12" y="16" text-anchor="end">0.5g</text><text x="-12" y="122" text-anchor="end">0</text><text x="-12" y="229" text-anchor="end">-0.5g</text><text x="0" y="254">0초</text><text x="400" y="254" text-anchor="middle">2초</text><text x="800" y="254" text-anchor="end">4초</text></g><path d="M0.0 100.3L4.0 96.3L8.0 102.0L12.0 103.8L16.0 101.7L20.0 92.9L24.0 98.5L28.0 96.7L32.0 101.3L36.0 96.2L40.0 99.2L44.0 97.0L48.0 95.3L52.0 93.6L56.0 85.0L60.0 98.7L64.0 97.9L68.0 96.0L72.0 96.2L76.0 96.4L80.0 96.8L84.0 96.8L88.0 95.1L92.0 92.5L96.0 96.2L100.0 91.0L104.0 94.3L108.0 92.1L112.0 89.9L116.0 91.7L120.0 95.3L124.0 99.3L128.0 93.2L132.0 110.6L136.0 90.6L140.0 105.1L144.0 104.5L148.0 104.1L152.0 92.2L156.0 125.6L160.0 127.6L164.0 110.7L168.0 107.0L172.0 118.0L176.0 103.2L180.0 78.9L184.0 78.6L188.0 82.6L192.0 82.6L196.0 86.0L200.0 93.4L204.0 93.8L208.0 73.8L212.0 67.2L216.0 67.0L220.0 67.9L224.0 76.2L228.0 77.3L232.0 69.0L236.0 64.9L240.0 66.8L244.0 90.2L248.0 101.6L252.0 102.3L256.0 147.3L260.0 90.4L264.0 110.2L268.0 131.5L272.0 151.0L276.0 146.3L280.0 157.3L284.0 138.4L288.0 99.0L292.0 108.0L296.0 147.6L300.0 148.2L304.0 141.3L308.0 158.9L312.0 141.5L316.0 117.7L320.0 154.6L324.0 142.9L328.0 137.0L332.0 156.2L336.0 173.2L340.0 147.4L344.0 111.1L348.0 148.4L352.0 129.3L356.0 126.5L360.0 136.0L364.0 171.1L368.0 167.2L372.0 142.0L376.0 69.7L380.0 87.7L384.0 72.8L388.0 94.1L392.0 116.1L396.0 104.0L400.0 107.6L404.0 65.5L408.0 68.4L412.0 89.6L416.0 91.4L420.0 82.4L424.0 106.5L428.0 73.4L432.0 129.4L436.0 108.2L440.0 135.0L444.0 53.6L448.0 100.8L452.0 94.5L456.0 86.4L460.0 97.0L464.0 126.9L468.0 146.1L472.0 148.7L476.0 163.7L480.0 169.1L484.0 125.2L488.0 135.5L492.0 130.4L496.0 171.4L500.0 175.3L504.0 151.8L508.0 122.4L512.0 133.6L516.0 145.7L520.0 147.6L524.0 173.0L528.0 147.7L532.0 117.6L536.0 120.9L540.0 137.5L544.0 158.7L548.0 200.2L552.0 182.5L556.0 126.6L560.0 89.1L564.0 97.6L568.0 100.0L572.0 141.2L576.0 131.0L580.0 112.2L584.0 109.8L588.0 93.0L592.0 73.6L596.0 91.6L600.0 103.5L604.0 79.3L608.0 73.9L612.0 75.0L616.0 105.5L620.0 101.1L624.0 93.9L628.0 109.4L632.0 109.7L636.0 121.4L640.0 101.5L644.0 103.5L648.0 71.4L652.0 103.9L656.0 144.6L660.0 118.9L664.0 133.4L668.0 100.8L672.0 136.7L676.0 151.7L680.0 135.5L684.0 144.0L688.0 134.0L692.0 130.5L696.0 163.7L700.0 132.1L704.0 130.7L708.0 133.1L712.0 125.1L716.0 153.5L720.0 155.3L724.0 157.2L728.0 156.3L732.0 136.7L736.0 140.1L740.0 163.1L744.0 157.6L748.0 130.5L752.0 104.1L756.0 118.1L760.0 146.7L764.0 149.2L768.0 141.4L772.0 103.9L776.0 91.8L780.0 117.6L784.0 126.5L788.0 140.9L792.0 124.2L796.0 119.8" fill="none" stroke="var(--accent-3)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  </div>
+  <p class="note">동작별 측정 1회분, 4초 구간. 가장 크게 움직인 축의 가속도에서 평균을 뺀 값이며 세로축 범위는 모두 ±0.5g입니다.</p>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="6" data-total="16"></span></div>
+  <div class="notes">네 그래프는 세로축 범위가 같습니다. 정지 상태는 거의 직선이고, 미세 진동은 조금 흔들립니다. 직선 왕복과 원 운동은 폭이 확실히 큽니다. 이 차이를 숫자 15개로 바꿔 모델에 넣었습니다.</div>
+</section>
+
+<section class="slide" data-title="모델 선택">
+  <h2 class="h2">조금 더 정확한 4초보다 빨리 판단하는 2초를 골랐습니다</h2>
+  <div class="body split" style="grid-template-columns:1fr 880px;gap:90px">
+    <div>
+      <table class="pick"><thead><tr><th>분석 구간</th><th>정확도</th><th>맞힌 수</th></tr></thead>
+      <tbody><tr><td>4초</td><td class="big">99.2%</td><td>120개 중 119개</td></tr><tr class="on"><td>2초</td><td class="big">97.9%</td><td>240개 중 235개</td></tr></tbody></table>
+      <div class="pts" style="margin-top:44px">
+        <div class="pt"><h3>첫 판단까지 기다리는 시간이 절반</h3><p>그 뒤로는 1초마다 다시 판단합니다.</p></div>
+        <div class="pt"><h3>두 번 연속 같아야 확정</h3><p>한 번 잘못 판단해도 상태가 바로 바뀌지 않습니다.</p></div>
+      </div>
+    </div>
+    <div>
+      <table class="cm"><thead><tr><th style="width:150px"></th><th>정지</th><th>미세 진동</th><th>직선 왕복</th><th>원 운동</th></tr></thead>
+      <tbody>
+        <tr><th>정지</th><td class="hit">60</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><th>미세 진동</th><td class="miss">1</td><td class="hit">58</td><td class="miss">1</td><td>0</td></tr>
+        <tr><th>직선 왕복</th><td>0</td><td>0</td><td class="hit">60</td><td>0</td></tr>
+        <tr><th>원 운동</th><td>0</td><td>0</td><td class="miss">3</td><td class="hit">57</td></tr>
+      </tbody></table>
+      <p class="cap">2초 모델의 판단 결과. 가로줄이 실제 움직임, 세로줄이 모델의 답입니다.</p>
+    </div>
+  </div>
+  <p class="note">Random Forest, 5-Fold 교차검증. 수업에서 받은 데이터를 포함한 측정 파일 120개 기준입니다.</p>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="7" data-total="16"></span></div>
+  <div class="notes">정확도만 보면 4초 모델이 조금 낫습니다. 그래도 위험을 알리는 시스템이라 빨리 판단하는 2초를 골랐습니다. 오른쪽 표를 보면 240개 중 5개를 틀렸습니다. 그중 3개는 원 운동을 직선 왕복으로 본 경우인데, 둘 다 이상 상태라 정상과 이상을 구분하는 데는 영향이 없습니다. 수업에서 받은 데이터가 들어 있고 손으로 흔든 움직임이라, 실제 설비에서의 성능은 따로 확인해야 합니다.</div>
+</section>
+
+<section class="slide" data-title="B 보드">
+  <h2 class="h2">B 보드는 카메라에 보이는 사람을 셉니다</h2>
+  <div class="body split" style="grid-template-columns:960px 1fr">
+    <figure class="shot" style="height:720px"><img src="img/detect_b.png" alt="두 사람을 초록 상자로 검출한 B 보드 화면"></figure>
+    <ul class="steps">
+      <li><b>사람만 고르기</b><span>MobileNet-SSD가 찾은 물체 가운데 사람만 남기고, 신뢰도 0.5가 안 되면 버립니다.</span></li>
+      <li><b>인원수 세기</b><span>남은 상자 수가 화면에 보이는 사람 수입니다.</span></li>
+      <li><b>두 갈래로 보내기</b><span>카메라 한 대에서 얻은 결과를 인원수와 영상으로 나눠 보냅니다.</span></li>
+      <li><b>오래된 값은 보내지 않기</b><span>3초 넘게 새 결과가 없으면 인원수 전송을 멈춥니다.</span></li>
+    </ul>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="8" data-total="16"></span></div>
+  <div class="notes">초록 상자가 모델이 찾은 사람이고, 왼쪽 위 숫자가 인원수입니다. 카메라가 멈췄는데 예전 인원수를 계속 보내면 위험하기 때문에 3초 동안 새 결과가 없으면 보내지 않게 했습니다.</div>
+</section>
+
+<section class="slide" data-title="사각지대">
+  <h2 class="h2">정면 카메라에 안 보이면, 정말 아무도 없는 걸까?</h2>
+  <p class="lead">옆이나 사각지대에 있는 사람까지 확인하려고 카메라를 한 대 더 달았습니다.</p>
+  <div class="body plans">
+    <div class="plan">
+      <svg viewBox="0 0 760 490" role="img" aria-label="정면 카메라 한 대로는 설비 뒤의 사람이 보이지 않는 개념도">
+        <g fill="var(--accent-2)" fill-opacity=".2"><path d="M380 450L20 0H182L300 278z"/><path d="M380 450L460 278L578 0H740z"/><path d="M380 450L300 278H460z"/></g>
+        <path d="M300 278L182 0H578L460 278z" fill="#c9d1de"/>
+        <rect x="300" y="160" width="160" height="118" fill="var(--accent)"/><text x="380" y="230" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">설비</text>
+        <circle cx="380" cy="74" r="25" fill="var(--accent-3)"/><text x="380" y="132" text-anchor="middle" font-size="25" fill="var(--text-1)">보이지 않는 사람</text>
+        <circle cx="380" cy="450" r="19" fill="var(--accent-2)"/><text x="412" y="460" font-size="27" font-weight="700" fill="var(--text-1)">B 정면</text>
+      </svg>
+      <h3>카메라 한 대</h3><p>설비 뒤쪽이 가려 사람이 있어도 0명으로 나옵니다.</p>
+    </div>
+    <div class="plan">
+      <svg viewBox="0 0 760 490" role="img" aria-label="측면 카메라를 더해 설비 뒤의 사람이 보이는 개념도">
+        <g fill="var(--accent-2)" fill-opacity=".2"><path d="M380 450L20 0H182L300 278z"/><path d="M380 450L460 278L578 0H740z"/><path d="M380 450L300 278H460z"/></g>
+        <path d="M300 278L182 0H578L460 278z" fill="#c9d1de"/>
+        <path d="M700 80L60 0V152z" fill="var(--accent-3)" fill-opacity=".24"/>
+        <rect x="300" y="160" width="160" height="118" fill="var(--accent)"/><text x="380" y="230" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">설비</text>
+        <circle cx="380" cy="74" r="25" fill="var(--good)"/><text x="380" y="132" text-anchor="middle" font-size="25" fill="var(--text-1)">C에 보이는 사람</text>
+        <circle cx="380" cy="450" r="19" fill="var(--accent-2)"/><text x="412" y="460" font-size="27" font-weight="700" fill="var(--text-1)">B 정면</text>
+        <circle cx="700" cy="80" r="19" fill="var(--accent-3)"/><text x="700" y="132" text-anchor="middle" font-size="27" font-weight="700" fill="var(--text-1)">C 측면</text>
+      </svg>
+      <h3>카메라 두 대</h3><p>C가 옆에서 보면 B에 가린 사람도 찾을 수 있습니다.</p>
+    </div>
+  </div>
+  <p class="note">카메라를 더한 이유를 설명하는 개념도입니다.</p>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="9" data-total="16"></span></div>
+  <div class="notes">처음에는 정면 카메라 한 대만 생각했습니다. 그런데 정면에서 안 보인다고 해서 사람이 없다고 말할 수는 없습니다. 옆에 서 있거나 설비에 가려 있을 수 있으니까요. 그래서 측면을 보는 C 보드를 더했습니다.</div>
+</section>
+
+<section class="slide" data-title="관제 화면">
+  <h2 class="h2">세 보드를 한 화면에서 봅니다</h2>
+  <div class="body split" style="grid-template-columns:1240px 1fr;gap:56px">
+    <figure class="shot" style="height:672px"><img src="img/monitor.png" alt="A, B, C 보드의 상태와 영상을 함께 보여 주는 관제 화면"></figure>
+    <div class="pts">
+      <div class="pt"><h3>왼쪽은 판단 결과</h3><p>설비 상태와 카메라별 인원수를 모았습니다.</p></div>
+      <div class="pt"><h3>오른쪽은 실제 영상</h3><p>B와 C를 나란히 놓아 바로 비교합니다.</p></div>
+      <div class="pt"><h3>0명과 미수신을 구분</h3><p>5초 넘게 값이 안 오면 숫자를 지우고 ‘미수신’으로 표시합니다.</p></div>
+    </div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="10" data-total="16"></span></div>
+  <div class="notes">관제 화면입니다. 왼쪽에서 상태와 인원수를 확인하고 오른쪽 영상으로 실제 모습을 봅니다. 통신이 끊겼을 때 0명이라고 뜨면 아무도 없다고 오해할 수 있어서 5초 넘게 값이 안 오면 미수신으로 표시합니다.</div>
+</section>
+
+<section class="slide film" data-title="시연 영상">
+  <h2 class="h2">시연: 세 보드가 동시에 동작하는 모습</h2>
+  <figure class="shot"><video src="media/demo.mp4" poster="img/monitor.png" muted loop playsinline data-autoplay></video><img class="print-only" src="img/monitor.png" alt="시연 영상의 한 장면"></figure>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="11" data-total="16"></span></div>
+  <div class="notes">16초 분량의 시연 영상입니다. 시작하자마자 A 보드 상태가 정지에서 직선 왕복으로 바뀌고 Abnormal이 표시됩니다. 6초쯤 B 카메라 영상의 인원수가 0으로 떨어지는 부분을 눈여겨봐 주세요. 다음 장에서 그 장면을 자세히 보겠습니다.</div>
+</section>
+
+<section class="slide" data-title="핵심 장면">
+  <h2 class="h2">B가 놓친 두 사람을 C가 찾았습니다</h2>
+  <p class="lead">시연 영상 6.5초. 이때 설비 상태는 이상(Abnormal)이었습니다.</p>
+  <div class="body duel" style="margin-top:28px">
+    <div><figure class="shot"><img src="img/scene_b0.png" alt="머리 윗부분만 걸려 0명으로 검출된 B 화면"></figure><div class="verdict"><b class="no">0명</b><span>B 보드: 머리 윗부분만 보여 검출하지 못했습니다</span></div></div>
+    <div><figure class="shot"><img src="img/scene_c2.png" alt="같은 순간 두 사람을 검출한 C 화면"></figure><div class="verdict"><b class="ok">2명</b><span>C 보드: 같은 순간 두 사람을 모두 찾았습니다</span></div></div>
+  </div>
+  <p class="note" style="font-size:30px;color:var(--text-1);font-weight:700">카메라가 B 한 대였다면, 설비가 이상한데도 주변에 아무도 없다고 판단했을 순간입니다.</p>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="12" data-total="16"></span></div>
+  <div class="notes">이번 프로젝트에서 가장 보여드리고 싶은 장면입니다. 왼쪽 B 화면에는 두 사람의 머리 윗부분만 걸려 있어서 0명으로 나왔습니다. 같은 순간 C는 두 사람을 모두 찾았습니다. 1초가 안 되는 짧은 순간이지만, 카메라를 더한 이유가 그대로 드러납니다.</div>
+</section>
+
+<section class="slide" data-title="발견한 문제">
+  <h2 class="h2">시연 영상을 다시 보며 문제도 찾았습니다</h2>
+  <div class="body">
+    <div class="finds">
+      <div><figure class="shot" style="background:#f2f4f9"><img src="img/issue_count.png" alt="영상에는 2명, 왼쪽 패널에는 0명이 표시된 화면"><i class="mark" style="left:0;top:47.6%;width:36%;height:27.4%"></i><i class="mark" style="left:40%;top:23.5%;width:18%;height:9%"></i></figure><h3>영상은 2명인데 패널은 0명</h3><p>7초 장면입니다. 영상과 인원수를 가져오는 주기가 달라 잠시 어긋난 것으로 보입니다.</p></div>
+      <div><figure class="shot"><img src="img/issue_false.png" alt="키보드와 손이 보이는 화면을 1명으로 검출한 C 화면"></figure><h3>키보드와 손을 보고 1명</h3><p>14초 장면입니다. 사람이 일부만 보여도 화면 전체를 사람으로 잡았습니다.</p></div>
+    </div>
+    <div class="strip"><b>온도와 습도는 0.0으로 표시됐습니다.</b> 실제 환경 값으로 볼 수 없는데 원인은 아직 찾지 못했습니다.</div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="13" data-total="16"></span></div>
+  <div class="notes">잘된 점만 있었던 건 아닙니다. 7초쯤에는 영상에 두 사람이 있는데 왼쪽 패널에는 0명이 떠 있습니다. 앞에서 말씀드린 주기 차이 때문으로 보고 있습니다. 14초에는 키보드와 손이 보이는 화면을 사람 한 명으로 잡았습니다. 온습도도 0.0으로 나와서 연결부터 다시 확인해야 합니다.</div>
+</section>
+
+<section class="slide" data-title="경보 설계안">
+  <h2 class="h2">설비 상태와 사람 유무를 합쳐 경보를 정했습니다<span class="stamp">설계안</span></h2>
+  <p class="lead">B와 C 가운데 한 대라도 사람을 찾으면 사람이 있다고 봅니다.</p>
+  <div class="body"><table class="policy">
+    <thead><tr><th>설비 상태</th><th>B와 C의 검출 결과</th><th>판단</th><th>할 일</th></tr></thead>
+    <tbody>
+      <tr class="danger"><td>이상</td><td>한 대라도 1명 이상</td><td>사람이 위험할 수 있다</td><td>경보음, 설비 정지</td></tr>
+      <tr><td>이상</td><td>두 대 모두 0명</td><td>설비 점검이 필요하다</td><td>담당자에게 알림</td></tr>
+      <tr><td>정상</td><td>두 대 모두 0명</td><td>자리를 비웠다</td><td>작업자 호출</td></tr>
+      <tr><td>정상</td><td>한 대라도 1명 이상</td><td>평소 상태다</td><td>없음</td></tr>
+    </tbody></table></div>
+  <p class="note">아직 구현하지 않은 단계입니다. 지금은 상태와 인원수를 화면에 보여 주는 데까지 만들었습니다.</p>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="14" data-total="16"></span></div>
+  <div class="notes">두 정보를 합치면 이렇게 경보를 나눌 수 있습니다. 가장 급한 경우는 설비가 이상한데 사람이 있을 때입니다. 경보음과 설비 정지는 아직 만들지 않았고, 다음 단계로 정해 둔 설계안입니다.</div>
+</section>
+
+<section class="slide" data-title="배운 점">
+  <h2 class="h2">감지하는 것보다 그 값을 믿어도 되는지 아는 게 어려웠습니다</h2>
+  <div class="body learn">
+    <div><h3 class="sec">배운 점</h3><div class="pts">
+      <div class="pt"><h3>0명은 ‘없다’가 아니라 ‘못 찾았다’일 수 있다</h3><p>보는 방향을 하나 더 늘리자 놓친 사람이 보였습니다.</p></div>
+      <div class="pt"><h3>값이 언제 나온 것인지 함께 봐야 한다</h3><p>정확한 값도 늦게 도착하면 지금 상황과 다릅니다.</p></div>
+      <div class="pt"><h3>약속을 먼저 정해야 합치기 쉽다</h3><p>보드마다 보낼 주소와 값의 이름부터 맞췄습니다.</p></div>
+    </div></div>
+    <div><h3 class="sec">다음에 할 일</h3><div class="pts">
+      <div class="pt"><h3>영상과 인원수에 측정 시각 붙이기</h3><p>같은 순간의 값끼리 비교합니다.</p></div>
+      <div class="pt"><h3>경보 구현하기</h3><p>잘못 울린 횟수와 놓친 횟수를 세어 봅니다.</p></div>
+      <div class="pt"><h3>온습도 센서 다시 확인하기</h3><p>연결 상태와 읽은 값을 차례로 점검합니다.</p></div>
+    </div></div>
+  </div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="15" data-total="16"></span></div>
+  <div class="notes">0명이라는 숫자를 그대로 믿으면 안 된다는 걸 가장 크게 배웠습니다. 정말 없는 건지, 못 찾은 건지, 값이 늦게 온 건지 구분해야 했습니다. 다음에는 영상과 인원수에 측정 시각을 붙이고 경보까지 구현해 보려고 합니다.</div>
+</section>
+
+<section class="slide" data-title="만들어 온 과정">
+  <h2 class="h2">7회차 동안 이렇게 쌓아 왔습니다</h2>
+  <div class="body"><table class="path"><tbody>
+    <tr><td>1회차</td><td>환경 구축</td><td>Raspberry Pi에 OS를 설치하고 PC에서 원격으로 접속</td></tr>
+    <tr><td>2회차</td><td>센서와 카메라</td><td>LED와 스위치를 다루고 온습도, 가속도, 카메라 값을 읽기</td></tr>
+    <tr><td>3회차</td><td>데이터 분석</td><td>10Hz와 50Hz로 모은 움직임 데이터를 비교</td></tr>
+    <tr><td>4회차</td><td>동작 분류</td><td>정지, 직선 왕복, 원 운동을 구분하는 모델 학습</td></tr>
+    <tr><td>5회차</td><td>얼굴 검출</td><td>얼굴이 5초 동안 안 보이면 LED를 켜는 경보</td></tr>
+    <tr><td>6회차</td><td>보드별 기능</td><td>네 가지 움직임 분류와 사람 검출, MQTT 통신 연습</td></tr>
+    <tr class="last"><td>7회차</td><td>통합과 확장</td><td>보드와 PC를 연결하고 카메라를 두 대로 늘려 시연</td></tr>
+  </tbody></table></div>
+  <div class="deck-footer"><span></span><span class="slide-number" data-current="16" data-total="16"></span></div>
+  <div class="notes">1회차 환경 구축부터 시작해 센서, 모델, 카메라, 통신을 하나씩 익혔고, 마지막에 하나로 합쳤습니다. 이상으로 발표를 마치겠습니다. 감사합니다.</div>
+</section>
+
+</div>
+<script src="assets/runtime.js"></script>
+<script>
+/* 영상은 해당 슬라이드가 보일 때 처음부터 재생하고, 넘기면 멈춘다. 영상을 클릭하면 일시정지/재생 */
+(function(){
+  document.querySelectorAll('video[data-autoplay]').forEach(function(v){
+    var s=v.closest('.slide'), on=false;
+    function sync(){
+      var now=s.classList.contains('is-active');
+      if(now===on) return; on=now;
+      if(now){ v.currentTime=0; var p=v.play(); if(p) p.catch(function(){}); } else v.pause();
+    }
+    v.addEventListener('click',function(){ v.paused?v.play():v.pause(); });
+    new MutationObserver(sync).observe(s,{attributes:true,attributeFilter:['class']}); sync();
+  });
+})();
+</script>
+</body></html>
