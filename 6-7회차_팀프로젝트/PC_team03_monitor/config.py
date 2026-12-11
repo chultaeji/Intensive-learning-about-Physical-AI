@@ -10,8 +10,8 @@ MQTT_PASSWORD = ""    # 본인 MQTT 비밀번호
 
 # ---- 아래는 팀 공통 값: 바꾸지 마세요 ----
 TOPIC_A = "physicalai/team03/a/telemetry"     # A 보드 (동작 분류 + 온습도)
-TOPIC_B = "physicalai/team03/ho/telemetry"    # B 보드 (카메라, 192.168.1.40)
-TOPIC_C = "physicalai/team03/c/telemetry"     # C 보드 (카메라, 192.168.1.17)
+TOPIC_B = "physicalai/team03/wy/telemetry"    # B 보드 (카메라, 192.168.1.40)
+TOPIC_C = "physicalai/team03/ho/telemetry"     # C 보드 (카메라, 192.168.1.17)
 
 B_BOARD_IP = "192.168.1.40"
 C_BOARD_IP = "192.168.1.17"

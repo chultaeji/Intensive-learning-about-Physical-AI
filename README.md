@@ -30,6 +30,21 @@
 
 더 빨리 판단하려고 2초 모델을 썼습니다.
 
+## 실행 방법
+코드는 `6-7회차_팀프로젝트` 폴더에 있습니다.
+
+| 장치 | 폴더 | 실행 명령 | MQTT 토픽 |
+|---|---|---|---|
+| A 보드 | `A_RPi` | `python3 realtime_mqtt.py` | `physicalai/team03/a/telemetry` |
+| B 보드 | `B_RPi` | `python3 person_stream_mqtt.py b` | `physicalai/team03/wy/telemetry` |
+| C 보드 | `B_RPi` | `python3 person_stream_mqtt.py c` | `physicalai/team03/ho/telemetry` |
+| PC | `PC_team03_monitor` | `py pc_monitor_07.py` | 위 세 토픽을 모두 수신 |
+
+실행하기 전에 두 보드 코드와 PC의 `config.py`에서 아래 값을 환경에 맞게 바꿔야 합니다.
+- `MQTT_USERNAME`, `MQTT_PASSWORD`: 저장소에는 비워 두었습니다.
+- `BROKER_HOST`: MQTT 브로커 주소
+- `B_BOARD_IP`, `C_BOARD_IP`: 카메라 보드 주소 (`config.py`에만 있음)
+
 ## 폴더
 | 폴더 | 내용 |
 |---|---|
@@ -37,11 +52,11 @@
 | `3회차_데이터_수집` | 10Hz와 50Hz 움직임 데이터 |
 | `4회차_동작_분류` | 동작 3종 분류, Decision Tree와 Random Forest 비교 |
 | `5회차_비전_AI` | YuNet 얼굴 검출과 LED 경보 |
-| `6-7회차_팀프로젝트` | A·B 보드, MQTT 연습, PC 관제 화면 |
+| `6-7회차_팀프로젝트` | A 보드, B·C 보드(공통 코드), MQTT 연습, PC 관제 화면 |
 | `PC_파이썬_실습` | Pandas, OpenCV, PC 모니터링 단계별 실습 |
 | `발표자료` | HTML, PDF, PPT, 시연 영상 |
 
 ## 참고
 - 수업 실습 코드를 바탕으로 작성했습니다.
-- MQTT 계정이 적힌 파일은 올리지 않았습니다. 그래서 MQTT 발행 프로그램과 일부 PC 실습 코드는 이 저장소만으로 실행되지 않습니다.
+- 팀 프로젝트 코드는 MQTT 계정을 지우고 올렸습니다. 계정이 적힌 나머지 실습 파일은 올리지 않아, `PC_파이썬_실습`의 일부 코드는 이 저장소만으로 실행되지 않습니다.
 - 경보음과 설비 정지는 설계안이며 아직 구현하지 않았습니다.
